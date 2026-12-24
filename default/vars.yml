@@ -1,0 +1,30 @@
+vct_servicenow_db_seconds:
+  lib: custom
+  description: How your database turns a time into seconds since 1970. The question mark stands for the time field.
+  type: string
+  value: "`TIMESTAMPDIFF(SECOND, '1970-01-01', ?)`"
+vct_servicenow_db_schema:
+  lib: custom
+  description: The schema of the tables, with a dot at the end. Empty for the default schema.
+  type: string
+  value: "''"
+vct_servicenow_db_url:
+  lib: custom
+  description: URL of the ServiceNow instance that the records come from. It becomes the endpoint, host and source.
+  type: string
+  value: "'https://example.service-now.com'"
+vct_enable_splunk_fields:
+  lib: custom
+  description: Set to true for the events of the Splunk add-on, with sourcetype and index. Set to false for JSON.
+  type: boolean
+  value: "true"
+vct_index_servicenow_db:
+  lib: custom
+  description: For Splunk only. The index for every event of this Pack.
+  type: string
+  value: "'main'"
+vct_datatype_servicenow_db:
+  lib: custom
+  description: The start of every datatype. The table follows, as in snow:incident.
+  type: string
+  value: "'snow'"

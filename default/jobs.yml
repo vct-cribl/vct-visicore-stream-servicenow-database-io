@@ -1,0 +1,1521 @@
+# One Collector for each input of the Splunk Add-on for ServiceNow. They differ only in name, minute, table, time field and
+# excluded fields. The table and the time field stand in the query and again under metadata, for the Pipeline.
+#
+# Cribl refuses YAML merge keys (<<), so each Collector is written out in full.
+vct_in_servicenow_db_incident:
+  type: collection
+  description: Incidents.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "0-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}incident t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'incident'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "'description'"
+
+vct_in_servicenow_db_problem:
+  type: collection
+  description: Problems.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "1-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}problem t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'problem'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "'description'"
+
+vct_in_servicenow_db_change_request:
+  type: collection
+  description: Change requests.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "2-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}change_request t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'change_request'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_change_task:
+  type: collection
+  description: Tasks of change requests.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "3-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}change_task t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'change_task'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_em_event:
+  type: collection
+  description: Events of Event Management.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "4-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_created_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}em_event t
+        WHERE sys_created_on >= ${earliest} AND sys_created_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'em_event'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'time_of_event'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_sysevent:
+  type: collection
+  description: System events, such as logins.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "0-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_created_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}sysevent t
+        WHERE sys_created_on >= ${earliest} AND sys_created_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'sysevent'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_created_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_syslog_transaction:
+  type: collection
+  description: Transactions, with who opened which page and how long it took.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "1-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_created_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}syslog_transaction t
+        WHERE sys_created_on >= ${earliest} AND sys_created_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'syslog_transaction'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_created_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_syslog:
+  type: collection
+  description: System log. ServiceNow and Splunk advise sysevent instead.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "2-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_created_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}syslog t
+        WHERE sys_created_on >= ${earliest} AND sys_created_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'syslog'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_created_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_sys_audit:
+  type: collection
+  description: Field changes of audited tables.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "3-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_created_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}sys_audit t
+        WHERE sys_created_on >= ${earliest} AND sys_created_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'sys_audit'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_created_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_sys_audit_delete:
+  type: collection
+  description: Deleted records of audited tables.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "4-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}sys_audit_delete t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'sys_audit_delete'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_cmdb:
+  type: collection
+  description: Everything in the CMDB, including what the cmdb_ci tables hold.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "0-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}cmdb t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'cmdb'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_cmdb_ci:
+  type: collection
+  description: All configuration items, including what the tables below hold.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "1-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}cmdb_ci t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'cmdb_ci'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_cmdb_ci_server:
+  type: collection
+  description: Servers.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "2-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}cmdb_ci_server t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'cmdb_ci_server'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_cmdb_ci_vm:
+  type: collection
+  description: Virtual machines.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "3-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}cmdb_ci_vm t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'cmdb_ci_vm'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_cmdb_ci_app_server:
+  type: collection
+  description: Application servers.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "4-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}cmdb_ci_app_server t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'cmdb_ci_app_server'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_cmdb_ci_db_instance:
+  type: collection
+  description: Database instances.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "0-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}cmdb_ci_db_instance t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'cmdb_ci_db_instance'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_cmdb_ci_infra_service:
+  type: collection
+  description: Infrastructure services.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "1-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}cmdb_ci_infra_service t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'cmdb_ci_infra_service'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_cmdb_ci_service:
+  type: collection
+  description: Business services.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "2-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}cmdb_ci_service t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'cmdb_ci_service'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_cmdb_rel_ci:
+  type: collection
+  description: Relations between configuration items.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "3-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}cmdb_rel_ci t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'cmdb_rel_ci'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_cmn_location:
+  type: collection
+  description: Locations.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "4-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}cmn_location t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'cmn_location'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_sys_user:
+  type: collection
+  description: Users.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "0-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}sys_user t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'sys_user'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_sys_user_group:
+  type: collection
+  description: User groups.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "1-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}sys_user_group t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'sys_user_group'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
+
+vct_in_servicenow_db_sys_choice:
+  type: collection
+  description: Labels of choice fields.
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: true
+  workerAffinity: false
+  schedule:
+    enabled: false
+    # Every 5 minutes. The first minute differs between Collectors, because Cribl runs 8 scheduled jobs at once by default.
+    cronSchedule: "2-59/5 * * * *"
+    # A run never starts before the last one has ended. A missed run is not replayed: the next one continues.
+    maxConcurrentRuns: 1
+    skippable: true
+    resumeMissed: false
+    run:
+      mode: run
+      timeRangeType: relative
+      # How far back the first run goes, and any run after an outage. Latest is 5 minutes ago, so that late records have
+      # time to arrive.
+      earliest: -7d@m
+      latest: -5m@m
+      expression: "true"
+      logLevel: info
+      jobTimeout: "0"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      stateTracking:
+        enabled: true
+        # The time of the last record, in seconds since 1970. Cribl accepts only a number that rises.
+        trackingColumn: vct_state
+  collector:
+    type: database
+    destructive: false
+    encoding: utf8
+    conf:
+      connectionId: vct_servicenow
+      queryValidationEnabled: true
+      query: >-
+        `SELECT * FROM (SELECT ${C.vars.vct_servicenow_db_seconds.replace('?', 'sys_updated_on')} AS vct_state, t.*
+        FROM ${C.vars.vct_servicenow_db_schema}sys_choice t
+        WHERE sys_updated_on >= ${earliest} AND sys_updated_on < ${latest}) r
+        WHERE vct_state > ${state && state.vct_state ? state.vct_state.value : 0} ORDER BY vct_state`
+  input:
+    type: collection
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    # No ruleset: the Collector already hands over one whole record at a time, and a ruleset would hold them back.
+    breakerRulesets: []
+    metadata:
+      - name: datatype
+        value: C.vars.vct_datatype_servicenow_db
+      - name: __table
+        value: "'sys_choice'"
+      # The field with the time of the event.
+      - name: __time
+        value: "'sys_updated_on'"
+      # Fields to drop, separated by commas.
+      - name: __exclude
+        value: "''"
