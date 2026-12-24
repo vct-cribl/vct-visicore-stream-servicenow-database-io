@@ -1,0 +1,5 @@
+vct_servicenow_db:
+  id: vct_servicenow_db
+  sampleName: vct_servicenow_db.json
+  description: One record each of an incident, a server, a system event and an event of Event Management.
+  numEvents: 4

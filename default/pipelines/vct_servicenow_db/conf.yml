@@ -1,0 +1,60 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+description: Gives a record the same time and format as the Splunk Add-on for ServiceNow.
+functions:
+  - id: eval
+    description: Adds the table to the datatype and removes what Cribl added.
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: datatype
+          value: "`${datatype}:${__table}`"
+      remove: [host, source, cribl_breaker]
+  - id: code
+    description: Reads the time and writes the event.
+    filter: "true"
+    disabled: false
+    conf:
+      maxNumOfIterations: 5000
+      activeLogSampleRate: 1
+      useUniqueLogChannel: false
+      code: |-
+        const fields = JSON.parse(__e._raw);
+        const seconds = Number(fields.vct_state);
+        delete fields.vct_state;
+        const isTime = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+        // Some database drivers read a time as local time of the Worker, others as UTC. The column vct_state is always UTC.
+        const isUtc = Object.keys(fields).some((name) => Date.parse(fields[name]) === seconds * 1000);
+        for (const name of Object.keys(fields)) {
+          if (fields[name] === null) fields[name] = '';
+          if (!isTime.test(fields[name])) continue;
+          const time = new Date(fields[name]);
+          if (!isUtc) time.setMinutes(time.getMinutes() - time.getTimezoneOffset());
+          fields[name] = time.toISOString().slice(0, 19).replace('T', ' ');
+        }
+        __e._time = Date.parse(fields[__e.__time].replace(' ', 'T') + 'Z') / 1000 || seconds;
+        for (const name of __e.__exclude.split(',')) delete fields[name.trim()];
+        if (C.vars.vct_enable_splunk_fields) {
+          // The format of the Splunk add-on. It has no double quotes inside a value.
+          __e._raw = 'endpoint="' + C.vars.vct_servicenow_db_url + '"';
+          for (const name of Object.keys(fields)) __e._raw += ',' + name + '="' + String(fields[name]).replace(/"/g, '') + '"';
+        } else {
+          __e._raw = JSON.stringify(fields);
+        }
+  - id: eval
+    description: Sets the other fields of the Splunk add-on. Off if vct_enable_splunk_fields is false.
+    filter: C.vars.vct_enable_splunk_fields
+    disabled: false
+    conf:
+      add:
+        - name: host
+          value: C.vars.vct_servicenow_db_url
+        - name: source
+          value: C.vars.vct_servicenow_db_url
+        - name: sourcetype
+          value: datatype
+        - name: index
+          value: C.vars.vct_index_servicenow_db

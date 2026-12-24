@@ -1,0 +1,8 @@
+# Edit this connection in the Pack, under Knowledge > Database Connections.
+vct_servicenow:
+  description: The database with the ServiceNow tables.
+  databaseType: mysql
+  authType: connectionString
+  connectionString: mysql://user:password@db.example.com:3306/servicenow
+  connectionTimeout: 10000
+  requestTimeout: 60000
